@@ -82,10 +82,31 @@ Project（專案）
 | 層 | 選擇 | 理由 |
 |----|------|------|
 | 前端 | Next.js（App Router）+ TypeScript + Tailwind CSS | 生態成熟，AI 生成品質最高，未來換模型維護時上手成本低 |
-| 資料庫 | SQLite（單檔，用 better-sqlite3 或 Prisma + SQLite）| 單人使用零部署，檔案即備份 |
+| 資料庫存取層 | **Prisma + SQLite**（已決定，非 better-sqlite3 原生）| schema.prisma 為單一事實來源，內建 migration，Phase 2 加欄位輕鬆；自動生成 TypeScript 型別 |
 | 後端 | Next.js API Routes（同一專案，不拆前後端）| 降低維護面積 |
 | 圖表（Phase 2 用）| Recharts | EV 三線圖 |
 | 部署 | 本機執行（`npm run dev`）即可，不需要雲端 | 個人學習用途，資料不上雲 |
+
+### 與跨專案通用技術偏好文件的關係
+
+> ⚠️ 我在其他 Project 有一份共通的技術偏好文件（React／Zustand／FastAPI／MariaDB／Docker／Terraform／n8n 等），
+> 那份文件是給「會部署、可能多人使用」的專案用的預設範本，**不要自動套用到這個專案**。
+
+**本專案（Phase 1–3）明確不適用的項目**（不要主動提議加入）：
+Docker、Kubernetes、Terraform/Pulumi、GitHub Pages/Railway 部署、OAuth2/JWT、n8n、
+Prometheus/Grafana、ELK、Sentry、Redis、Neo4j——這些都是為「會部署的產品」設計的，
+單人本機工具引入只會增加維護負擔，沒有對應效益。
+
+**唯一保留銜接空間的項目：資料庫。**
+通用偏好文件的關聯式資料庫預設是 MariaDB，本專案現在用 SQLite（零部署），
+但選 **Prisma** 而非原生 better-sqlite3，就是為了保留這條升級路徑：
+
+| 情境 | 資料庫 | 切換方式 |
+|------|--------|---------|
+| 現在（Phase 1–3，單人本機）| SQLite | — |
+| Phase 4（若 Gate 開啟：Mano roadmap 確認＋所有權terms談妥）| MariaDB | 改 `schema.prisma` 的 `datasource provider` 為 `mysql`（MariaDB 相容），跑一次 `prisma migrate`，不用重寫資料層 |
+
+**原則：** 除非某個 Phase 4 條件明確成立，否則不要因為通用偏好文件而提早引入上述任何項目。
 
 ---
 
@@ -128,3 +149,4 @@ Project（專案）
 | 版本 | 日期 | 說明 |
 |------|------|------|
 | v1.0 | 2026-07-07 | 初版，Phase 1 啟動用 |
+| v1.1 | 2026-07-07 | 資料庫存取層決策確定為 Prisma + SQLite（原「兩者皆可」造成 Fable 5 卡關詢問）；新增「與跨專案通用技術偏好文件的關係」章節，明確排除 Docker/MariaDB/Terraform 等不適用項目，並保留 Prisma 作為未來 Phase 4 銜接 MariaDB 的升級路徑 |
