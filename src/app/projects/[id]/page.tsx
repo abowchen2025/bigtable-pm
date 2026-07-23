@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { buildWbsTree, WBS_ITEM_INCLUDE } from "@/lib/wbs-tree";
 import { WbsTree } from "@/components/wbs/WbsTree";
+import { ResourcePanel } from "@/components/resources/ResourcePanel";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,11 @@ export default async function ProjectPage({
     include: WBS_ITEM_INCLUDE,
   });
 
+  const resources = await prisma.resource.findMany({
+    where: { projectId: id },
+    orderBy: { createdAt: "asc" },
+  });
+
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
       <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-600">
@@ -32,6 +38,25 @@ export default async function ProjectPage({
 
       <div className="mt-6">
         <WbsTree projectId={id} initialTree={buildWbsTree(items)} />
+      </div>
+
+      <h2 className="mt-10 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+        資源
+      </h2>
+      <p className="mt-1 text-sm text-zinc-500">人力／機具／材料與單價設定</p>
+      <div className="mt-4">
+        <ResourcePanel
+          projectId={id}
+          initialResources={resources.map((r) => ({
+            id: r.id,
+            name: r.name,
+            type: r.type,
+            rateType: r.rateType,
+            unit: r.unit,
+            unitPrice: r.unitPrice,
+            notes: r.notes,
+          }))}
+        />
       </div>
     </main>
   );

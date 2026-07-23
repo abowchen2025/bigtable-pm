@@ -11,9 +11,10 @@ model Project {
   id          String    @id @default(cuid())
   name        String
   description String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
   wbsItems    WbsItem[]
+  resources   Resource[]
 }
 
 model WbsItem {
@@ -38,6 +39,24 @@ model WbsItem {
 
   @@unique([projectId, code])
   @@index([parentId])
+}
+
+model Resource {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  name      String // 資源名稱（人名／機具名／材料名）
+  type      String // human | machine | material（人/機/料；SQLite 無 enum，API 層驗證）
+  rateType  String // hourly（工時制：成本＝工時×單價）| per_unit（數量制：成本＝數量×單價）
+  unit      String // 計價單位顯示標籤：工時制固定「小時」；數量制自填（例「個」「噸」「式」）
+  unitPrice Float // 單價（NT$／每 unit），API 層驗證 >= 0
+  notes     String? // 備註，可留空
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
 }
 
 model Task {
