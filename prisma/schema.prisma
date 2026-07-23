@@ -34,6 +34,31 @@ model WbsItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  tasks Task[]
+
   @@unique([projectId, code])
   @@index([parentId])
+}
+
+model Task {
+  id        String  @id @default(cuid())
+  wbsItemId String
+  wbsItem   WbsItem @relation(fields: [wbsItemId], references: [id], onDelete: Cascade)
+
+  name      String // 動詞命名（確認/採購/製作/測試…）
+  status    String    @default("not_started") // not_started | in_progress | done（SQLite 無 enum，API 層驗證）
+  startDate DateTime? // 工期不落欄位，用 endDate - startDate 現算
+  endDate   DateTime?
+  notes     String? // 對應 Excel「備註」欄
+  sortOrder Int // 同一工作包內的排序
+
+  // 前置任務：多對多自我關聯（Phase 2 CPM 要徑用；Phase 1 畫面限定單選）
+  // predecessors = 此任務依賴的前置任務；successors = 依賴此任務的後續任務
+  predecessors Task[] @relation("TaskDependency")
+  successors   Task[] @relation("TaskDependency")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([wbsItemId])
 }
