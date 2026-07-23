@@ -43,3 +43,6 @@ next-env.d.ts
 # database (SQLite 本機資料，不進版控)
 *.db
 *.db-journal
+
+# Prisma generated client
+/src/generated/
