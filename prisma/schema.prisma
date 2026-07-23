@@ -1,0 +1,39 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Project {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  wbsItems    WbsItem[]
+}
+
+model WbsItem {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // 自我關聯：樹狀階層。刪除父項時 Cascade 連同子樹刪除
+  parentId String?
+  parent   WbsItem?  @relation("WbsHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children WbsItem[] @relation("WbsHierarchy")
+
+  code        String // 階層編碼（"1.0"、"1.1"、"1.1.2"），由後端自動計算後儲存
+  name        String // 名詞命名（方法論要求：工作包用名詞）
+  deliverable String? // 可檢核產出的描述（方法論：工作包須可檢核）
+  sortOrder   Int // 同層內的排序（0-based），編碼依此順序產生
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, code])
+  @@index([parentId])
+}
