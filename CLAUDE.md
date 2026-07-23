@@ -132,6 +132,8 @@ Prometheus/Grafana、ELK、Sentry、Redis、Neo4j——這些都是為「會部�
 - **每完成一個子功能就 commit**，不要累積到最後一次性提交
 - **先進 Plan Mode**：開始寫程式前，先列出你的實作計畫（檔案結構、資料表 schema、UI 流程），等我確認後再動手
 - **測試**：Phase 1 不要求完整測試覆蓋，但核心計算邏輯（成本加總）需要有基本單元測試
+- **任務切分**：不要一次請它做完整個 Phase 1。按「本次範圍」表格逐項拆開請求（WBS 樹 → 任務 CRUD → 資源管理 → 分派矩陣 → 成本計算 → RAID Log），每項各自驗收、各自 commit，單次執行盡量控制在 10 分鐘內，降低長連線中斷的風險
+- **Effort 等級**：Phase 1 是標準 CRUD／資料模型工作，用預設的 `high` 即可，不需要 `max`。只有明確卡關（例如邏輯寫錯、需要深度除錯）時才用 `/effort xhigh` 或 `max`，一般任務用更高等級只會增加成本與延遲，不會提升品質
 
 ---
 
@@ -156,6 +158,14 @@ Prometheus/Grafana、ELK、Sentry、Redis、Neo4j——這些都是為「會部�
 | Phase 1（資料核心 MVP）| 🔲 進行中 | — | 本次啟動的範圍 |
 | Phase 2（Baseline + EV 引擎）| 🔲 未開始 | — | |
 | Phase 3（AI 整合）| 🔲 未開始 | — | |
+| Phase 4（多人／泰易導入）| 🔲 凍結 | — | Gate：Mano roadmap 確認＋所有權terms談妥。需求已預先記錄於下方 |
+
+### Phase 4 預先記錄的需求（現在不做，Gate 開啟後再實作）
+
+- **共筆＋個人隱私**：`Project` 資料表加 `ownerId`（建立者）＋ `visibility`（`private` / `shared`）兩個欄位；
+  API 讀取時檢查 `visibility = shared` 或 `ownerId = 當前使用者` 才能看到該專案。
+  預設 `private`，需要協作的專案才手動標記為 `shared`。
+- 需要搭配基本登入機制（Phase 1–3 完全沒有，屬全新功能）。
 
 ---
 
@@ -166,3 +176,4 @@ Prometheus/Grafana、ELK、Sentry、Redis、Neo4j——這些都是為「會部�
 | v1.0 | 2026-07-07 | 初版，Phase 1 啟動用 |
 | v1.1 | 2026-07-07 | 資料庫存取層決策確定為 Prisma + SQLite（原「兩者皆可」造成 Fable 5 卡關詢問）；新增「與跨專案通用技術偏好文件的關係」章節，明確排除 Docker/MariaDB/Terraform 等不適用項目，並保留 Prisma 作為未來 Phase 4 銜接 MariaDB 的升級路徑 |
 | v1.2 | 2026-07-07 | 新增「UI／版面參考：游舒帆（cadence）」章節，把 cadence 的任務清單摺疊群組、列呈現方式對應到 Phase 1 的 WBS／任務 CRUD 視圖；明確排除 cadence 沒有的資源/成本/EV/甘特功能，避免因參考來源而誤縮減規格 |
+| v1.3 | 2026-07-07 | 開發慣例新增「任務切分」與「Effort 等級」建議（避免長連線斷線、避免過度使用 max 等級）；新增 Phase 4 現況列與共筆/個人隱私的預先需求記錄（ownerId + visibility 欄位設計），Gate 仍未開啟，Phase 1–3 範圍不變 |
