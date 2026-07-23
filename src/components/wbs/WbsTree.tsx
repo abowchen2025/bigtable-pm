@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import type { WbsTreeNode } from "@/lib/wbs-tree";
+import type { TaskNode, WbsTreeNode } from "@/lib/wbs-tree";
 import { WbsTreeRow } from "./WbsTreeNode";
 import { WbsItemForm } from "./WbsItemForm";
+import type { TaskFormValues, TaskOption } from "./TaskForm";
 
 export type FormState =
   | { mode: "create"; parentId: string | null }
   | { mode: "edit"; id: string }
+  | { mode: "create-task"; wbsItemId: string }
+  | { mode: "edit-task"; id: string }
   | null;
 
 function countDescendants(node: WbsTreeNode): number {
@@ -16,6 +19,31 @@ function countDescendants(node: WbsTreeNode): number {
     0
   );
 }
+
+/** 走訪整棵樹，收集所有任務當前置任務的選項（標籤帶工作包編碼） */
+function collectTaskOptions(tree: WbsTreeNode[]): TaskOption[] {
+  const options: TaskOption[] = [];
+  const walk = (nodes: WbsTreeNode[]) => {
+    for (const node of nodes) {
+      for (const task of node.tasks) {
+        options.push({ id: task.id, label: `${node.code}｜${task.name}` });
+      }
+      walk(node.children);
+    }
+  };
+  walk(tree);
+  return options;
+}
+
+/** 表單值 → API body（前置任務 Phase 1 單選，包成陣列送出） */
+const toTaskBody = (values: TaskFormValues) => ({
+  name: values.name,
+  status: values.status,
+  startDate: values.startDate || null,
+  endDate: values.endDate || null,
+  notes: values.notes,
+  predecessorIds: values.predecessorId ? [values.predecessorId] : [],
+});
 
 export function WbsTree({
   projectId,
@@ -30,11 +58,39 @@ export function WbsTree({
   const [form, setForm] = useState<FormState>(null);
   const [busy, setBusy] = useState(false);
 
+  const allTaskOptions = collectTaskOptions(tree);
+
   const refresh = async () => {
     const res = await fetch(`/api/projects/${projectId}/wbs`);
     if (res.ok) {
       const data = await res.json();
       setTree(data.tree);
+    }
+  };
+
+  /** 共用的 mutation 流程：成功關表單＋重抓資料，失敗 alert 後端訊息 */
+  const mutate = async (
+    url: string,
+    method: string,
+    body: unknown,
+    failMessage: string
+  ) => {
+    setBusy(true);
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        alert(data?.error ?? failMessage);
+        return;
+      }
+      setForm(null);
+      await refresh();
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -50,84 +106,38 @@ export function WbsTree({
     });
   };
 
+  /** 收合中的節點要先展開，插入的表單才看得到 */
+  const expand = (id: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  };
+
   const startAddChild = (parentId: string | null) => {
     setForm({ mode: "create", parentId });
-    if (parentId) {
-      // 收合中的節點按「＋子項」要先展開，表單才看得到
-      setCollapsed((prev) => {
-        const next = new Set(prev);
-        next.delete(parentId);
-        return next;
-      });
-    }
+    if (parentId) expand(parentId);
   };
 
-  const createItem = async (
-    parentId: string | null,
-    name: string,
-    deliverable: string
-  ) => {
-    setBusy(true);
-    try {
-      const res = await fetch("/api/wbs-items", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, parentId, name, deliverable }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        alert(data?.error ?? "新增失敗");
-        return;
-      }
-      setForm(null);
-      await refresh();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const updateItem = async (id: string, name: string, deliverable: string) => {
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/wbs-items/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, deliverable }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        alert(data?.error ?? "更新失敗");
-        return;
-      }
-      setForm(null);
-      await refresh();
-    } finally {
-      setBusy(false);
-    }
+  const startAddTask = (wbsItemId: string) => {
+    setForm({ mode: "create-task", wbsItemId });
+    expand(wbsItemId);
   };
 
   const deleteItem = async (node: WbsTreeNode) => {
     const count = countDescendants(node);
     const message =
       count > 0
-        ? `確定刪除「${node.code} ${node.name}」？將連同 ${count} 個子項一併刪除。`
+        ? `確定刪除「${node.code} ${node.name}」？將連同 ${count} 個子項（含其任務）一併刪除。`
         : `確定刪除「${node.code} ${node.name}」？`;
     if (!window.confirm(message)) return;
+    await mutate(`/api/wbs-items/${node.id}`, "DELETE", undefined, "刪除失敗");
+  };
 
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/wbs-items/${node.id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        alert(data?.error ?? "刪除失敗");
-        return;
-      }
-      await refresh();
-    } finally {
-      setBusy(false);
-    }
+  const deleteTask = async (task: TaskNode) => {
+    if (!window.confirm(`確定刪除任務「${task.name}」？`)) return;
+    await mutate(`/api/tasks/${task.id}`, "DELETE", undefined, "刪除失敗");
   };
 
   return (
@@ -146,13 +156,37 @@ export function WbsTree({
           collapsed={collapsed}
           form={form}
           busy={busy}
+          allTaskOptions={allTaskOptions}
           onToggle={toggle}
           onStartAddChild={startAddChild}
           onStartEdit={(id) => setForm({ mode: "edit", id })}
+          onStartAddTask={startAddTask}
+          onStartEditTask={(id) => setForm({ mode: "edit-task", id })}
           onCancelForm={() => setForm(null)}
-          onCreate={createItem}
-          onUpdate={updateItem}
+          onCreate={(parentId, name, deliverable) =>
+            mutate(
+              "/api/wbs-items",
+              "POST",
+              { projectId, parentId, name, deliverable },
+              "新增失敗"
+            )
+          }
+          onUpdate={(id, name, deliverable) =>
+            mutate(`/api/wbs-items/${id}`, "PATCH", { name, deliverable }, "更新失敗")
+          }
           onDelete={deleteItem}
+          onCreateTask={(wbsItemId, values) =>
+            mutate(
+              "/api/tasks",
+              "POST",
+              { wbsItemId, ...toTaskBody(values) },
+              "新增任務失敗"
+            )
+          }
+          onUpdateTask={(id, values) =>
+            mutate(`/api/tasks/${id}`, "PATCH", toTaskBody(values), "更新任務失敗")
+          }
+          onDeleteTask={deleteTask}
         />
       ))}
 
@@ -161,7 +195,14 @@ export function WbsTree({
           depth={0}
           submitLabel="新增"
           busy={busy}
-          onSubmit={(name, deliverable) => createItem(null, name, deliverable)}
+          onSubmit={(name, deliverable) =>
+            mutate(
+              "/api/wbs-items",
+              "POST",
+              { projectId, parentId: null, name, deliverable },
+              "新增失敗"
+            )
+          }
           onCancel={() => setForm(null)}
         />
       )}
