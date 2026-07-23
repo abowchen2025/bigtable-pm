@@ -24,6 +24,17 @@
 - Baseline（基準線）快照＋EV（實獲值）計算：這是通用任務工具（如 Trello、Notion）沒有的核心功能
 - 之後會接 AI Agent（見「未來介面」章節），現階段不用實作
 
+### 與 Merlinia-Swarm（AI 蜂群）的關係——刻意分開，不用整合
+
+> ABow 另有一個更大的個人專案「Merlinia-Swarm」（AI 無人公司，9 個 Agent，技術棧為
+> Python/FastAPI＋PostgreSQL，獨立 monorepo）。這套工具跟 Merlinia-Swarm **是兩個分開的專案**：
+> - 本工具＝ABow 練 Big Table 方法論的個人能力練習場
+> - Merlinia-Swarm＝用這個能力餵養出來的商業組織架構（Ethan 是其中的 PM Agent 角色）
+>
+> 兩者關係是「方法論餵養能力」，不是「系統整合」。技術棧不同、Repo 不同是刻意的，
+> **不要因為看到 Merlinia-Swarm 用 FastAPI/PostgreSQL 就想把本工具也改成同一套**，
+> 除非未來有明確決策要把兩者合併（目前沒有）。
+
 ---
 
 ## Big Table 六大模組（方法論來源，實作時的規格依據）
@@ -267,3 +278,4 @@ Prometheus/Grafana、ELK、Sentry、Redis、Neo4j——這些都是為「會部�
 | v1.9 | 2026-07-08 | 顯示品牌名稱由「PM's Big Table」改為「雲端專案管理主控台」，避免與大人學／識博管理顧問的商用產品 pmbigtable.com 同名；「Big Table」保留作為方法論名詞使用。新增「IA／概念參考：大人學官方系統」章節，記錄跨專案資源分類、我的任務個人視圖、資源使用率四級門檻三個未來（Phase 2/3）可參考的概念 |
 | v1.10 | 2026-07-08 | 全文用語檢查：模塊→模組（6處）、全局→全域（1處），統一為台灣用語；開發慣例新增「用語」規則，列出常見台灣/中國用語對照表，避免之後更新再度混入中國用語 |
 | v1.11 | 2026-07-08 | 品牌命名定案：中文主標題「雲端專案管理主控台」＋英文副標題「Big Table Project Space」雙語顯示；明確不單獨顯示「PM's Big Table」以避免與大人學商用產品同名 |
+| v1.12 | 2026-07-08 | 新增「與 Merlinia-Swarm 的關係」說明：確認本工具與 ABow 的 Merlinia-Swarm（AI 無人公司，獨立技術棧 FastAPI/PostgreSQL）是刻意分開的兩個專案，關係為方法論餵養能力而非系統整合；不因技術棧差異而誤判需要合併架構 |
