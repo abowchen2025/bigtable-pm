@@ -1,0 +1,116 @@
+"use client";
+
+import type { WbsTreeNode } from "@/lib/wbs-tree";
+import { WbsItemForm } from "./WbsItemForm";
+import type { FormState } from "./WbsTree";
+
+interface Props {
+  node: WbsTreeNode;
+  depth: number;
+  collapsed: Set<string>;
+  form: FormState;
+  busy: boolean;
+  onToggle: (id: string) => void;
+  onStartAddChild: (parentId: string) => void;
+  onStartEdit: (id: string) => void;
+  onCancelForm: () => void;
+  onCreate: (parentId: string | null, name: string, deliverable: string) => void;
+  onUpdate: (id: string, name: string, deliverable: string) => void;
+  onDelete: (node: WbsTreeNode) => void;
+}
+
+/** 單一工作包列（含遞迴渲染子樹與 inline 表單插入） */
+export function WbsTreeRow(props: Props) {
+  const { node, depth, collapsed, form, busy } = props;
+  const isCollapsed = collapsed.has(node.id);
+  const isEditing = form?.mode === "edit" && form.id === node.id;
+  const showChildForm = form?.mode === "create" && form.parentId === node.id;
+  const hasChildren = node.children.length > 0;
+
+  return (
+    <>
+      {isEditing ? (
+        <WbsItemForm
+          depth={depth}
+          initialName={node.name}
+          initialDeliverable={node.deliverable ?? ""}
+          submitLabel="儲存"
+          busy={busy}
+          onSubmit={(name, deliverable) => props.onUpdate(node.id, name, deliverable)}
+          onCancel={props.onCancelForm}
+        />
+      ) : (
+        <div
+          className="group flex items-center gap-2 border-b border-zinc-100 py-2 pr-2 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
+          style={{ paddingLeft: depth * 24 + 8 }}
+        >
+          {hasChildren ? (
+            <button
+              onClick={() => props.onToggle(node.id)}
+              className="w-5 shrink-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+              aria-label={isCollapsed ? "展開" : "收合"}
+            >
+              {isCollapsed ? "▸" : "▾"}
+            </button>
+          ) : (
+            <span className="w-5 shrink-0" />
+          )}
+
+          <span className="min-w-14 shrink-0 font-mono text-xs text-zinc-500">
+            {node.code}
+          </span>
+          <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+            {node.name}
+          </span>
+          {node.deliverable && (
+            <span className="truncate text-xs text-zinc-400">
+              {node.deliverable}
+            </span>
+          )}
+          {isCollapsed && hasChildren && (
+            <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-500 dark:bg-zinc-800">
+              {node.children.length} 個子項
+            </span>
+          )}
+
+          {/* hover 才浮現的操作按鈕，平時淡出減少視覺雜訊 */}
+          <span className="ml-auto flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+            <button
+              onClick={() => props.onStartAddChild(node.id)}
+              className="rounded px-2 py-0.5 text-xs text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+            >
+              ＋子項
+            </button>
+            <button
+              onClick={() => props.onStartEdit(node.id)}
+              className="rounded px-2 py-0.5 text-xs text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+            >
+              編輯
+            </button>
+            <button
+              onClick={() => props.onDelete(node)}
+              className="rounded px-2 py-0.5 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
+            >
+              刪除
+            </button>
+          </span>
+        </div>
+      )}
+
+      {!isCollapsed &&
+        node.children.map((child) => (
+          <WbsTreeRow key={child.id} {...props} node={child} depth={depth + 1} />
+        ))}
+
+      {showChildForm && (
+        <WbsItemForm
+          depth={depth + 1}
+          submitLabel="新增"
+          busy={busy}
+          onSubmit={(name, deliverable) => props.onCreate(node.id, name, deliverable)}
+          onCancel={props.onCancelForm}
+        />
+      )}
+    </>
+  );
+}
