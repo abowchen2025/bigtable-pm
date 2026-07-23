@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { buildWbsTree } from "@/lib/wbs-tree";
+import { buildWbsTree, WBS_ITEM_INCLUDE } from "@/lib/wbs-tree";
 import { WbsTree } from "@/components/wbs/WbsTree";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,10 @@ export default async function ProjectPage({
   const project = await prisma.project.findUnique({ where: { id } });
   if (!project) notFound();
 
-  const items = await prisma.wbsItem.findMany({ where: { projectId: id } });
+  const items = await prisma.wbsItem.findMany({
+    where: { projectId: id },
+    include: WBS_ITEM_INCLUDE,
+  });
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
