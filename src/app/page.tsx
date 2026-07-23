@@ -13,9 +13,10 @@ export default async function HomePage() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
       <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-        PM&apos;s Big Table
+        雲端專案管理主控台
       </h1>
-      <p className="mt-1 text-sm text-zinc-500">
+      <p className="mt-0.5 text-sm text-zinc-400">Big Table Project Space</p>
+      <p className="mt-4 text-sm text-zinc-500">
         選擇專案進入 WBS 編輯，或建立新專案
       </p>
 

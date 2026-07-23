@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PM's Big Table",
-  description: "PM's Big Table 數位化工具",
+  title: "雲端專案管理主控台",
+  description: "Big Table Project Space",
 };
 
 export default function RootLayout({
