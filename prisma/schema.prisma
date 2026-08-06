@@ -56,6 +56,8 @@ model Resource {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  assignments Assignment[]
+
   @@index([projectId])
 }
 
@@ -79,5 +81,28 @@ model Task {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  assignments Assignment[]
+
   @@index([wbsItemId])
+}
+
+model Assignment {
+  id         String  @id @default(cuid())
+  taskId     String
+  task       Task    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  resourceId String
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  // 矩陣格內填的值：工時制資源＝每日工時（小時）；數量制資源＝數量。
+  // 通用 amount 欄位對應 Big Table 導讀 P.19-20 的資源分工表：同一張表人機填工時、料填數量，
+  // 單位隨資源 rateType 解讀（下一項成本計算據此分流：工時×單價／數量×單價）
+  amount Float
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 同一任務同一資源只有一格，upsert 依此複合鍵
+  @@unique([taskId, resourceId])
+  @@index([taskId])
+  @@index([resourceId])
 }
