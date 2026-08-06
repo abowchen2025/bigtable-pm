@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   RATE_TYPE_LABELS,
   RESOURCE_TYPES,
+  RESOURCE_TYPE_BADGE_CLASS,
   RESOURCE_TYPE_LABELS,
   type RateType,
   type ResourceType,
@@ -24,12 +25,6 @@ export interface ResourceItem {
 type Filter = "all" | ResourceType;
 
 type FormState = { mode: "create" } | { mode: "edit"; id: string } | null;
-
-const TYPE_BADGE_CLASS: Record<ResourceType, string> = {
-  human: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
-  machine: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-  material: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
-};
 
 const formatPrice = (r: ResourceItem) =>
   `NT$ ${r.unitPrice.toLocaleString("zh-TW")}／${r.unit}`;
@@ -165,8 +160,8 @@ export function ResourcePanel({
           >
             <span
               className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                TYPE_BADGE_CLASS[resource.type as ResourceType] ??
-                TYPE_BADGE_CLASS.human
+                RESOURCE_TYPE_BADGE_CLASS[resource.type as ResourceType] ??
+                RESOURCE_TYPE_BADGE_CLASS.human
               }`}
             >
               {RESOURCE_TYPE_LABELS[resource.type as ResourceType] ??

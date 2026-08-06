@@ -14,6 +14,13 @@ export function isResourceType(value: unknown): value is ResourceType {
   );
 }
 
+/** 類型色票（資源清單與分派矩陣共用，人藍／機琥珀／料綠） */
+export const RESOURCE_TYPE_BADGE_CLASS: Record<ResourceType, string> = {
+  human: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+  machine: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+  material: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+};
+
 export const RATE_TYPES = ["hourly", "per_unit"] as const;
 
 export type RateType = (typeof RATE_TYPES)[number];
